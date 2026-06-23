@@ -8,11 +8,24 @@ export default function Home() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const playVideo = () => {
+    const prepareVideo = () => {
       const video = videoRef.current;
       if (!video) return;
 
       video.muted = true;
+      video.defaultMuted = true;
+      video.volume = 0;
+      video.setAttribute("muted", "");
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "");
+
+      return video;
+    };
+
+    const playVideo = () => {
+      const video = prepareVideo();
+      if (!video || !video.paused) return;
+
       video.play().catch(() => {
         // Mobile browsers may delay autoplay until the page is fully active.
       });
@@ -20,19 +33,41 @@ export default function Home() {
 
     playVideo();
 
+    const retryDelays = [200, 600, 1200, 2400];
+    const retryTimers = retryDelays.map((delay) =>
+      window.setTimeout(playVideo, delay)
+    );
+
     const handlePageShow = () => playVideo();
     const handleVisibilityChange = () => {
       if (!document.hidden) playVideo();
     };
+    const handleFirstInteraction = () => playVideo();
+    const video = prepareVideo();
 
     window.addEventListener("pageshow", handlePageShow);
     window.addEventListener("focus", playVideo);
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("touchstart", handleFirstInteraction, {
+      passive: true,
+    });
+    window.addEventListener("pointerdown", handleFirstInteraction);
+    window.addEventListener("scroll", handleFirstInteraction, {
+      passive: true,
+    });
+    video?.addEventListener("loadeddata", playVideo);
+    video?.addEventListener("canplay", playVideo);
 
     return () => {
+      retryTimers.forEach((timer) => window.clearTimeout(timer));
       window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("focus", playVideo);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("touchstart", handleFirstInteraction);
+      window.removeEventListener("pointerdown", handleFirstInteraction);
+      window.removeEventListener("scroll", handleFirstInteraction);
+      video?.removeEventListener("loadeddata", playVideo);
+      video?.removeEventListener("canplay", playVideo);
     };
   }, []);
 
@@ -48,6 +83,8 @@ export default function Home() {
           muted
           loop
           playsInline
+          controls={false}
+          disablePictureInPicture
           preload="auto"
           aria-hidden="true"
         />
