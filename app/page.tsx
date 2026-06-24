@@ -78,7 +78,6 @@ export default function Home() {
         <video
           ref={videoRef}
           className="absolute inset-0 h-full w-full object-cover opacity-70"
-          src="/videos/homepage-loop.mp4"
           autoPlay
           muted
           loop
@@ -87,7 +86,14 @@ export default function Home() {
           disablePictureInPicture
           preload="auto"
           aria-hidden="true"
-        />
+        >
+          <source
+            src="/videos/homepage-loop-mobile.m4v"
+            media="(max-width: 768px)"
+            type="video/mp4"
+          />
+          <source src="/videos/homepage-loop.mp4" type="video/mp4" />
+        </video>
         <div className="absolute inset-0 bg-black/20" />
 
         <div className="absolute inset-0 flex flex-col items-center justify-center z-10 text-white text-center px-4 gap-8">
